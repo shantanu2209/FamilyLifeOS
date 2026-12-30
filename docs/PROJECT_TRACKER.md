@@ -12,10 +12,10 @@ _As of: 2026-12-30_
 
 - **Phase:** Roadmap Phase 1 (spec close-out). No application code yet.
 - **Agents:** Claude Code, Codex and Gemini are onboarded, each in its own worktree.
-- **Specs:** Codex's targeted re-review (2026-12-30) required further changes: 8 findings on the four core specs and 12 on the PRDs, the simulator spec and the test strategy. A second round the same day confirmed most of them and found 11 more, on overlapping recovery workers, the admin override and document identity. A third round found 4 on the payment recovery and 1 on the Vault, and three further rounds 4 more on payment recovery. All are answered: Data Model v1.9, Consent Manager v1.5, Module Registry v1.6 and Financial Transaction Safety v1.10 (WP-11), and a revision of each of the others on its own pull request. Codex approved all of them on 2026-12-30 and the four specs are frozen; the DPI runbook stays frozen.
-- **Approved, waiting for the founder's merge:** PRs #30, #22, #25, #32, #23, then #33 to #36, in that order. See the project board for the live list.
-- **Build Gate:** blocked on merging the specs, scaffolding and CI. Checklist below.
-- **Waiting on the founder:** branch protection on `main` once CI is merged (WP-03).
+- **Specs:** Data Model v1.9, Consent Manager v1.5, Module Registry v1.6, Financial Transaction Safety v1.10 and the DPI runbook are frozen. Codex approved the four core specs, the Vault and Finance PRDs, the simulator spec and the test strategy on 2026-12-30.
+- **Merged on 2026-12-30:** PRs #30, #22, #25, #32, #23 (specs) and #33 to #36 (scaffolding, CI, spec demo, contributor kit). Nothing older is in review.
+- **Build Gate:** the specs are done; the infrastructure and the five build targets are next. Checklist below.
+- **Waiting on the founder:** branch protection on `main`, now that CI is merged (WP-03).
 
 ---
 
@@ -71,6 +71,7 @@ Decisions that shape scope and process. Add a row whenever one is made; agents m
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | Nine PRs merged by Claude Code on the founder's instruction, each with a merge commit: #30, #22, #25, #32, #23, #33, #34, #35, #36. Current state rewritten. |
 | 2026-12-30 | Test strategy v0.9 (#13, PR #23): Codex's follow-up, 2 findings, accepted. One clock for payment decisions (register item 34); exact poll times for the late-send cases. |
 | 2026-12-30 | Test strategy v0.8 (#13, PR #23): the edge of the visibility bound, and an unset bound, for FTS v1.9. |
 | 2026-12-30 | Test strategy v0.7 (#13, PR #23): late send, confirmed exit and late override cases for FTS v1.8. |
