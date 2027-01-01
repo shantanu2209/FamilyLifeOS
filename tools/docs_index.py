@@ -97,7 +97,7 @@ def build_index(root: Path) -> tuple[str, list[str]]:
         version, state_and_note = summarise(status)
         state, note = state_and_note.split(" | ", 1)
         label = next(label for prefix, label in GROUPS if rel.startswith(prefix))
-        link = rel[len("docs/"):]
+        link = rel[len("docs/") :]
         rows[label].append(f"| [{title}]({link}) | {version} | {state} | {changed or '—'} | {note} |")
 
     lines = [
@@ -111,7 +111,12 @@ def build_index(root: Path) -> tuple[str, list[str]]:
     for _, label in GROUPS:
         if not rows[label]:
             continue
-        lines += [f"## {label}", "", "| Document | Version | State | Last content change | Status line |", "|---|---|---|---|---|"]
+        lines += [
+            f"## {label}",
+            "",
+            "| Document | Version | State | Last content change | Status line |",
+            "|---|---|---|---|---|",
+        ]
         lines += rows[label]
         lines.append("")
     return "\n".join(lines), problems

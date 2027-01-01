@@ -87,7 +87,9 @@ def check(root: Path) -> list[str]:
     for rel in NO_VERSION_TABLES:
         for number, line in enumerate(read(root, rel), 1):
             if line.startswith("|") and "docs/" in line and VERSION_IN_ROW.search(line):
-                findings.append(f"R2 {rel}:{number} a table row states a document's version or state; that belongs in docs/INDEX.md")
+                findings.append(
+                    f"R2 {rel}:{number} a table row states a document's version or state; that belongs in docs/INDEX.md"
+                )
 
     # R3
     newest = newest_log_date(tracker)
@@ -96,11 +98,15 @@ def check(root: Path) -> list[str]:
             if re.match(r"\| v[0-9]", line) or line.startswith(">"):
                 continue  # governance rows and header lines record history, not plans
             if CALENDAR_WORDS.search(line):
-                findings.append(f"R3 {rel}:{number} calendar wording in a plan: {CALENDAR_WORDS.search(line).group(0)!r}")
+                findings.append(
+                    f"R3 {rel}:{number} calendar wording in a plan: {CALENDAR_WORDS.search(line).group(0)!r}"
+                )
             if newest:
                 for date in ISO_DATE.findall(line):
                     if date > newest:
-                        findings.append(f"R3 {rel}:{number} date {date} is later than the tracker's newest log entry ({newest}): a target date")
+                        findings.append(
+                            f"R3 {rel}:{number} date {date} is later than the tracker's newest log entry ({newest}): a target date"
+                        )
 
     # R4
     state = section(tracker, "Current state")
@@ -110,7 +116,9 @@ def check(root: Path) -> list[str]:
     elif as_of is None:
         findings.append(f"R4 {TRACKER} has no '## Current state' section with an '_As of: YYYY-MM-DD_' line")
     elif newest and as_of < newest:
-        findings.append(f"R4 {TRACKER} current state is as of {as_of}, but the logs have an entry dated {newest}: update the current state")
+        findings.append(
+            f"R4 {TRACKER} current state is as of {as_of}, but the logs have an entry dated {newest}: update the current state"
+        )
 
     # R5
     for number, line in enumerate(tracker, 1):
@@ -123,7 +131,9 @@ def check(root: Path) -> list[str]:
     agents = read(root, "AGENTS.md")
     for line in section(agents, "7. "):
         if re.match(r"\s*- \[[ xX]\]", line):
-            findings.append("R6 AGENTS.md section 7 contains a checklist; the Build Gate checklist lives in the tracker")
+            findings.append(
+                "R6 AGENTS.md section 7 contains a checklist; the Build Gate checklist lives in the tracker"
+            )
             break
 
     return findings

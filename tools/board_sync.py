@@ -68,8 +68,12 @@ def main(argv: list[str] | None = None) -> int:
     status_options = {option["name"]: option["id"] for option in by_name["Status"]["options"]}
     agent_options = {option["name"]: option["id"] for option in by_name["Agent"]["options"]}
 
-    issues = json.loads(gh("issue", "list", "--state", "all", "--limit", "500", "--json", "number,state,labels,url,title"))
-    pulls = json.loads(gh("pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,labels,url,title,body"))
+    issues = json.loads(
+        gh("issue", "list", "--state", "all", "--limit", "500", "--json", "number,state,labels,url,title")
+    )
+    pulls = json.loads(
+        gh("pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,labels,url,title,body")
+    )
     in_review = {
         int(number)
         for pull in pulls
@@ -77,7 +81,9 @@ def main(argv: list[str] | None = None) -> int:
         for number in re.findall(r"[Cc]loses #(\d+)", pull["body"] or "")
     }
 
-    board = json.loads(gh("project", "item-list", PROJECT_NUMBER, "--owner", OWNER, "--format", "json", "--limit", "500"))["items"]
+    board = json.loads(
+        gh("project", "item-list", PROJECT_NUMBER, "--owner", OWNER, "--format", "json", "--limit", "500")
+    )["items"]
     on_board = {item["content"].get("url"): item for item in board if item.get("content")}
 
     changes = 0
@@ -91,12 +97,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{kind} #{item['number']:<3} -> {status:<11} {agent:<7} {item['title'][:60]}")
         if args.dry_run:
             continue
-        item_id = existing["id"] if existing else json.loads(
-            gh("project", "item-add", PROJECT_NUMBER, "--owner", OWNER, "--url", item["url"], "--format", "json")
-        )["id"]
+        item_id = (
+            existing["id"]
+            if existing
+            else json.loads(
+                gh("project", "item-add", PROJECT_NUMBER, "--owner", OWNER, "--url", item["url"], "--format", "json")
+            )["id"]
+        )
         for field, option in (("Status", status_options[status]), ("Agent", agent_options[agent])):
-            gh("project", "item-edit", "--id", item_id, "--project-id", project["id"],
-               "--field-id", by_name[field]["id"], "--single-select-option-id", option)
+            gh(
+                "project",
+                "item-edit",
+                "--id",
+                item_id,
+                "--project-id",
+                project["id"],
+                "--field-id",
+                by_name[field]["id"],
+                "--single-select-option-id",
+                option,
+            )
 
     print(f"board_sync: {changes} item(s) {'would change' if args.dry_run else 'updated'}")
     return 0

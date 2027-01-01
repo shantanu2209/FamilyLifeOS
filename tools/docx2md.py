@@ -13,14 +13,12 @@ import sys
 import zipfile
 from xml.etree import ElementTree as ET
 
-W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MONO_RE = re.compile(
-    r'Courier|Consolas|Mono|Menlo|Fira|JetBrains|Source Code',
+    r"Courier|Consolas|Mono|Menlo|Fira|JetBrains|Source Code",
     re.IGNORECASE,
 )
-CALLOUT_RE = re.compile(
-    r'^\s*(⚠|ℹ|✅|\U0001F534|\U0001F4CB|⚖|\U0001F527|✔|❗|\U0001F4A1|\U0001F7E0|\U0001F7E1)'
-)
+CALLOUT_RE = re.compile(r"^\s*(⚠|ℹ|✅|\U0001F534|\U0001F4CB|⚖|\U0001F527|✔|❗|\U0001F4A1|\U0001F7E0|\U0001F7E1)")
 
 
 def para_text(p: ET.Element) -> str:
@@ -36,13 +34,13 @@ def para_text(p: ET.Element) -> str:
     """
     out = []
     for node in p.iter():
-        if node.tag == W + 't':
-            out.append(node.text or '')
-        elif node.tag == W + 'tab':
-            out.append('\t')
-        elif node.tag == W + 'br':
-            out.append('\n')
-    return ''.join(out)
+        if node.tag == W + "t":
+            out.append(node.text or "")
+        elif node.tag == W + "tab":
+            out.append("\t")
+        elif node.tag == W + "br":
+            out.append("\n")
+    return "".join(out)
 
 
 def para_style(p: ET.Element) -> tuple[str | None, int | None]:
@@ -55,16 +53,16 @@ def para_style(p: ET.Element) -> tuple[str | None, int | None]:
         A tuple of `(style_name, indent_level)`. If style or indentation
         is not defined, returns None for that field.
     """
-    ppr = p.find(W + 'pPr')
+    ppr = p.find(W + "pPr")
     if ppr is None:
         return None, None
-    ps = ppr.find(W + 'pStyle')
-    style = ps.get(W + 'val') if ps is not None else None
-    numpr = ppr.find(W + 'numPr')
+    ps = ppr.find(W + "pStyle")
+    style = ps.get(W + "val") if ps is not None else None
+    numpr = ppr.find(W + "numPr")
     ilvl = None
     if numpr is not None:
-        lvl = numpr.find(W + 'ilvl')
-        ilvl = int(lvl.get(W + 'val')) if lvl is not None else 0
+        lvl = numpr.find(W + "ilvl")
+        ilvl = int(lvl.get(W + "val")) if lvl is not None else 0
     return style, ilvl
 
 
@@ -79,16 +77,16 @@ def runs_info(p: ET.Element) -> tuple[int, int, bool]:
     """
     n = mono = 0
     all_bold = True
-    for r in p.findall(W + 'r'):
-        t = ''.join((x.text or '') for x in r.iter(W + 't'))
+    for r in p.findall(W + "r"):
+        t = "".join((x.text or "") for x in r.iter(W + "t"))
         if not t.strip():
             continue
         n += 1
-        rpr = r.find(W + 'rPr')
-        rf = rpr.find(W + 'rFonts') if rpr is not None else None
-        if rf is not None and any(MONO_RE.search(v or '') for v in rf.attrib.values()):
+        rpr = r.find(W + "rPr")
+        rf = rpr.find(W + "rFonts") if rpr is not None else None
+        if rf is not None and any(MONO_RE.search(v or "") for v in rf.attrib.values()):
             mono += 1
-        if rpr is None or rpr.find(W + 'b') is None:
+        if rpr is None or rpr.find(W + "b") is None:
             all_bold = False
     return n, mono, (all_bold and n > 0)
 
@@ -124,23 +122,23 @@ def guess_lang(text: str) -> str:
     """
     t = text
     if re.search(
-        r'\b(CREATE TABLE|SELECT |INSERT INTO|UPDATE \w+ SET|ALTER TABLE|CREATE INDEX|CREATE UNIQUE INDEX|BEGIN TRANSACTION|CREATE OR REPLACE FUNCTION)\b',
+        r"\b(CREATE TABLE|SELECT |INSERT INTO|UPDATE \w+ SET|ALTER TABLE|CREATE INDEX|CREATE UNIQUE INDEX|BEGIN TRANSACTION|CREATE OR REPLACE FUNCTION)\b",
         t,
     ):
-        return 'sql'
+        return "sql"
     if re.search(
-        r'^\s*(def |import |from \w+ import|class \w+|async def )',
+        r"^\s*(def |import |from \w+ import|class \w+|async def )",
         t,
         re.MULTILINE,
-    ) or re.search(r'\bredis\.|\blog\.(info|warning|warn)\(', t):
-        return 'python'
-    if re.search(r'^\s*[\{\[]', t) and re.search(r'"\w+"\s*:', t):
-        return 'json'
-    if re.search(r'^\s*(local |if .* then|redis\.call)', t, re.MULTILINE):
-        return 'lua'
-    if re.search(r'^\s*\w[\w_]*:\s*(\S|$)', t, re.MULTILINE) and not re.search(r'[;{}]', t):
-        return 'yaml'
-    return 'text'
+    ) or re.search(r"\bredis\.|\blog\.(info|warning|warn)\(", t):
+        return "python"
+    if re.search(r"^\s*[\{\[]", t) and re.search(r'"\w+"\s*:', t):
+        return "json"
+    if re.search(r"^\s*(local |if .* then|redis\.call)", t, re.MULTILINE):
+        return "lua"
+    if re.search(r"^\s*\w[\w_]*:\s*(\S|$)", t, re.MULTILINE) and not re.search(r"[;{}]", t):
+        return "yaml"
+    return "text"
 
 
 def flush_code(buf: list[str], out: list[str]) -> None:
@@ -155,17 +153,17 @@ def flush_code(buf: list[str], out: list[str]) -> None:
     """
     if not buf:
         return
-    text = '\n'.join(buf).strip('\n')
-    lines = text.split('\n')
-    indents = [len(l) - len(l.lstrip(' ')) for l in lines if l.strip()]
+    text = "\n".join(buf).strip("\n")
+    lines = text.split("\n")
+    indents = [len(l) - len(l.lstrip(" ")) for l in lines if l.strip()]
     common = min(indents) if indents else 0
-    lines = [l[common:] if l.strip() else '' for l in lines]
-    text = '\n'.join(lines)
-    fence = '````' if '```' in text else '```'
+    lines = [l[common:] if l.strip() else "" for l in lines]
+    text = "\n".join(lines)
+    fence = "````" if "```" in text else "```"
     out.append(fence + guess_lang(text))
     out.append(text)
     out.append(fence)
-    out.append('')
+    out.append("")
     buf.clear()
 
 
@@ -190,40 +188,40 @@ def render_paragraph(
     """
     style, ilvl = para_style(p)
     text = para_text(p).rstrip()
-    m = re.match(r'Heading(\d)', style or '')
+    m = re.match(r"Heading(\d)", style or "")
     if m:
         flush_code(code_buf, out)
         level = min(int(m.group(1)) + shift, 6)
-        out.append('')
-        out.append('#' * level + ' ' + text.strip())
-        out.append('')
+        out.append("")
+        out.append("#" * level + " " + text.strip())
+        out.append("")
         return
-    if style == 'Title':
+    if style == "Title":
         flush_code(code_buf, out)
-        out.append('# ' + text.strip())
-        out.append('')
+        out.append("# " + text.strip())
+        out.append("")
         return
     if not text.strip():
         if code_buf:
-            code_buf.append('')
+            code_buf.append("")
         else:
-            out.append('')
+            out.append("")
         return
     if is_mono_para(p, mono_styles):
         code_buf.append(text)
         return
     flush_code(code_buf, out)
-    if ilvl is not None or (style and 'List' in style):
-        indent = ilvl if ilvl is not None else (1 if (style and style.endswith('2')) else 0)
-        out.append('  ' * indent + '- ' + text.strip())
+    if ilvl is not None or (style and "List" in style):
+        indent = ilvl if ilvl is not None else (1 if (style and style.endswith("2")) else 0)
+        out.append("  " * indent + "- " + text.strip())
         return
     _, _, all_bold = runs_info(p)
-    if style == 'Subtitle':
-        out.append('_' + text.strip() + '_')
-    elif all_bold and len(text) < 140 and '\n' not in text:
-        out.append('**' + text.strip() + '**')
+    if style == "Subtitle":
+        out.append("_" + text.strip() + "_")
+    elif all_bold and len(text) < 140 and "\n" not in text:
+        out.append("**" + text.strip() + "**")
     else:
-        out.append(text.replace('\n', '  \n'))
+        out.append(text.replace("\n", "  \n"))
 
 
 def cell_paras(tc: ET.Element) -> list[ET.Element]:
@@ -235,7 +233,7 @@ def cell_paras(tc: ET.Element) -> list[ET.Element]:
     Returns:
         A list of `<w:p>` elements within the cell.
     """
-    return list(tc.iter(W + 'p'))
+    return list(tc.iter(W + "p"))
 
 
 def render_table(tbl: ET.Element, out: list[str], mono_styles: set[str]) -> None:
@@ -250,12 +248,12 @@ def render_table(tbl: ET.Element, out: list[str], mono_styles: set[str]) -> None
         out: Output list of Markdown lines.
         mono_styles: Set of style IDs identified as monospace.
     """
-    rows = tbl.findall(W + 'tr')
+    rows = tbl.findall(W + "tr")
     if not rows:
         return
-    ncols = max(len(r.findall(W + 'tc')) for r in rows)
+    ncols = max(len(r.findall(W + "tc")) for r in rows)
     if len(rows) == 1 and ncols == 1:
-        tc = rows[0].findall(W + 'tc')[0]
+        tc = rows[0].findall(W + "tc")[0]
         paras = cell_paras(tc)
         texts = [para_text(p).rstrip() for p in paras]
         nonempty = [t for t in texts if t.strip()]
@@ -263,39 +261,39 @@ def render_table(tbl: ET.Element, out: list[str], mono_styles: set[str]) -> None
             return
         mono_count = sum(1 for p in paras if para_text(p).strip() and is_mono_para(p, mono_styles))
         if mono_count / max(1, len(nonempty)) < 0.5:
-            out.append('')
+            out.append("")
             for t in texts:
                 if t.strip():
-                    for line in t.split('\n'):
-                        out.append('> ' + line)
+                    for line in t.split("\n"):
+                        out.append("> " + line)
                 else:
-                    out.append('>')
-            while out and out[-1] == '>':
+                    out.append(">")
+            while out and out[-1] == ">":
                 out.pop()
-            out.append('')
+            out.append("")
         else:
-            body = '\n'.join(texts).strip('\n')
-            out.append('')
-            fence = '````' if '```' in body else '```'
+            body = "\n".join(texts).strip("\n")
+            out.append("")
+            fence = "````" if "```" in body else "```"
             out.append(fence + guess_lang(body))
             out.append(body)
             out.append(fence)
-            out.append('')
+            out.append("")
         return
-    out.append('')
+    out.append("")
     for i, tr in enumerate(rows):
         cells = []
-        for tc in tr.findall(W + 'tc'):
+        for tc in tr.findall(W + "tc"):
             ps = [para_text(p).strip() for p in cell_paras(tc)]
             ps = [x for x in ps if x]
-            ctext = '<br>'.join(ps)
-            ctext = ctext.replace('\n', '<br>').replace('|', '\\|')
+            ctext = "<br>".join(ps)
+            ctext = ctext.replace("\n", "<br>").replace("|", "\\|")
             cells.append(ctext)
-        cells += [''] * (ncols - len(cells))
-        out.append('| ' + ' | '.join(cells) + ' |')
+        cells += [""] * (ncols - len(cells))
+        out.append("| " + " | ".join(cells) + " |")
         if i == 0:
-            out.append('|' + '---|' * ncols)
-    out.append('')
+            out.append("|" + "---|" * ncols)
+    out.append("")
 
 
 def convert(path: str, shift: int = 0) -> str:
@@ -313,38 +311,38 @@ def convert(path: str, shift: int = 0) -> str:
         Formatted Markdown text string.
     """
     z = zipfile.ZipFile(path)
-    root = ET.fromstring(z.read('word/document.xml'))
-    body = root.find(W + 'body')
+    root = ET.fromstring(z.read("word/document.xml"))
+    body = root.find(W + "body")
     mono_styles = set()
     try:
-        sx = ET.fromstring(z.read('word/styles.xml'))
-        for s in sx.iter(W + 'style'):
-            rpr = s.find(W + 'rPr')
-            rf = rpr.find(W + 'rFonts') if rpr is not None else None
-            if rf is not None and any(MONO_RE.search(v or '') for v in rf.attrib.values()):
-                mono_styles.add(s.get(W + 'styleId'))
+        sx = ET.fromstring(z.read("word/styles.xml"))
+        for s in sx.iter(W + "style"):
+            rpr = s.find(W + "rPr")
+            rf = rpr.find(W + "rFonts") if rpr is not None else None
+            if rf is not None and any(MONO_RE.search(v or "") for v in rf.attrib.values()):
+                mono_styles.add(s.get(W + "styleId"))
     except KeyError:
         pass
     out, code_buf = [], []
     for el in body:
-        if el.tag == W + 'p':
+        if el.tag == W + "p":
             render_paragraph(el, out, code_buf, mono_styles, shift)
-        elif el.tag == W + 'tbl':
+        elif el.tag == W + "tbl":
             flush_code(code_buf, out)
             render_table(el, out, mono_styles)
-        elif el.tag == W + 'sdt':
-            content = el.find(W + 'sdtContent')
+        elif el.tag == W + "sdt":
+            content = el.find(W + "sdtContent")
             if content is not None:
                 for child in content:
-                    if child.tag == W + 'p':
+                    if child.tag == W + "p":
                         render_paragraph(child, out, code_buf, mono_styles, shift)
-                    elif child.tag == W + 'tbl':
+                    elif child.tag == W + "tbl":
                         flush_code(code_buf, out)
                         render_table(child, out, mono_styles)
     flush_code(code_buf, out)
-    text = '\n'.join(out)
+    text = "\n".join(out)
     text = fix_toc(text)
-    text = re.sub(r'\n{3,}', '\n\n', text).strip('\n') + '\n'
+    text = re.sub(r"\n{3,}", "\n\n", text).strip("\n") + "\n"
     return text
 
 
@@ -360,44 +358,44 @@ def fix_toc(text: str) -> str:
     Returns:
         Markdown text with standardized Table of Contents formatting.
     """
-    lines = text.split('\n')
+    lines = text.split("\n")
     out = []
     i = 0
     in_toc = False
     while i < len(lines):
         line = lines[i]
-        if re.match(r'^#{1,6} Table of Contents\s*$', line):
+        if re.match(r"^#{1,6} Table of Contents\s*$", line):
             in_toc = True
             out.append(line)
             i += 1
             continue
         if in_toc:
-            if line.startswith('#'):
+            if line.startswith("#"):
                 in_toc = False
                 out.append(line)
                 i += 1
                 continue
-            m = re.match(r'^\*\*\s*(\d+)\.\s*(.+?)\*\*\s*$', line)
+            m = re.match(r"^\*\*\s*(\d+)\.\s*(.+?)\*\*\s*$", line)
             if m:
-                entry = f'- **{m.group(1)}. {m.group(2).strip()}**'
+                entry = f"- **{m.group(1)}. {m.group(2).strip()}**"
                 j = i + 1
                 extras = []
                 while (
                     j < len(lines)
                     and lines[j].strip()
-                    and not lines[j].startswith('#')
-                    and not re.match(r'^\*\*\s*\d+\.', lines[j])
+                    and not lines[j].startswith("#")
+                    and not re.match(r"^\*\*\s*\d+\.", lines[j])
                 ):
-                    extras.append(re.sub(r'\s+', ' ', lines[j].strip()))
+                    extras.append(re.sub(r"\s+", " ", lines[j].strip()))
                     j += 1
                 if extras:
-                    entry += ' — ' + ' '.join(extras)
+                    entry += " — " + " ".join(extras)
                 out.append(entry)
                 i = j
                 continue
         out.append(line)
         i += 1
-    return '\n'.join(out)
+    return "\n".join(out)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -412,22 +410,22 @@ def main(argv: list[str] | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
     if len(argv) < 2:
-        print('Usage: python docx2md.py <input.docx> <output.md> [heading_shift]')
+        print("Usage: python docx2md.py <input.docx> <output.md> [heading_shift]")
         return 1
     src, dst = argv[0], argv[1]
     shift = int(argv[2]) if len(argv) > 2 else 0
     text = convert(src, shift)
-    with open(dst, 'w', encoding='utf-8', newline='\n') as f:
+    with open(dst, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-    h1 = len(re.findall(r'^# ', text, re.MULTILINE))
-    fences = text.count('```') // 2
-    quotes = len(re.findall(r'^> ', text, re.MULTILINE))
+    h1 = len(re.findall(r"^# ", text, re.MULTILINE))
+    fences = text.count("```") // 2
+    quotes = len(re.findall(r"^> ", text, re.MULTILINE))
     print(
-        f'{os.path.basename(src)} -> {os.path.basename(dst)}: '
-        f'{len(text)} chars, H1={h1}, code_blocks={fences}, quote_lines={quotes}'
+        f"{os.path.basename(src)} -> {os.path.basename(dst)}: "
+        f"{len(text)} chars, H1={h1}, code_blocks={fences}, quote_lines={quotes}"
     )
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())
