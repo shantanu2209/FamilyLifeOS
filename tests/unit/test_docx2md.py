@@ -126,3 +126,21 @@ def test_convert_rejects_invalid_zip_input(tmp_path: Path) -> None:
     bad.write_text("not a zip archive", encoding="utf-8")
     with pytest.raises(zipfile.BadZipFile):
         docx2md.convert(str(bad))
+
+
+def test_guess_lang_labels_lua_redis_call_as_lua() -> None:
+    code = (
+        "local key = KEYS[1]\n"
+        "local value = redis.call('GET', key)\n"
+        "if value then return redis.call('SET', key, 'new') end\n"
+    )
+    assert docx2md.guess_lang(code) == "lua"
+
+
+def test_guess_lang_keeps_python_redis_client_as_python() -> None:
+    code = (
+        "import redis\n"
+        "client = redis.Redis(host='localhost')\n"
+        "client.set('demo', 'value')\n"
+    )
+    assert docx2md.guess_lang(code) == "python"
