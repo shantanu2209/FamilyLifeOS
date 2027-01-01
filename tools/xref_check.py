@@ -113,9 +113,7 @@ _MODULE_PRD_FILES: set[str] = {
 
 # Regex patterns for document-shaped names that should be reported as UNKNOWN_DOC
 # if they aren't in the alias map.
-_DOC_SHAPED_PATTERNS = re.compile(
-    r"\b(Tech_Spec_\w+|Runbook_\w+|PRD_\w+|\w+_Strategy)\b"
-)
+_DOC_SHAPED_PATTERNS = re.compile(r"\b(Tech_Spec_\w+|Runbook_\w+|PRD_\w+|\w+_Strategy)\b")
 
 SEC_TOKEN_PATTERN = r"(?:[0-9]+(?:\.[0-9]+)*|[Qq]\d+|[Gg]\d+|[Mm]\d+|WP-\d+|Step\s*\d+)"
 DASH_PATTERN = r"[\u2013\u2014\-]"
@@ -378,12 +376,7 @@ class DocIndex:
 
                         # Generate GitHub-style anchor slug
                         heading_text = re.sub(r"^#+\s+", "", line.strip())
-                        slug = (
-                            re.sub(r"[^\w\- ]", "", heading_text)
-                            .strip()
-                            .lower()
-                            .replace(" ", "-")
-                        )
+                        slug = re.sub(r"[^\w\- ]", "", heading_text).strip().lower().replace(" ", "-")
                         if slug:
                             anchors.add(slug)
 
@@ -427,9 +420,7 @@ def normalize_doc_name(raw_name: str) -> str | None:
     clean = re.sub(r"\.docx?$", "", clean, flags=re.IGNORECASE)
     clean_no_ext = re.sub(r"\.md$", "", clean, flags=re.IGNORECASE)
     # Strip trailing version or annotations like " v1.2 (frozen)" or "_v2_1"
-    clean_base = re.sub(
-        r"[_\s]+v?\d+(?:[._]\d+)*.*$", "", clean_no_ext, flags=re.IGNORECASE
-    ).strip()
+    clean_base = re.sub(r"[_\s]+v?\d+(?:[._]\d+)*.*$", "", clean_no_ext, flags=re.IGNORECASE).strip()
 
     for candidate in [clean, clean_no_ext, clean_base]:
         if candidate in DOC_ALIASES:
@@ -450,9 +441,7 @@ def normalize_doc_name(raw_name: str) -> str | None:
 def extract_section_tokens(sec_string: str) -> list[str]:
     """Extract individual section tokens from a section string or range."""
     # Split ranges like 3.2-3.4 or 6-7
-    dash_range_regex = re.compile(
-        rf"([0-9]+(?:\.[0-9]+)*)\s*{DASH_PATTERN}\s*([0-9]+(?:\.[0-9]+)*)"
-    )
+    dash_range_regex = re.compile(rf"([0-9]+(?:\.[0-9]+)*)\s*{DASH_PATTERN}\s*([0-9]+(?:\.[0-9]+)*)")
     tokens: list[str] = []
     for m in dash_range_regex.finditer(sec_string):
         start_s, end_s = m.group(1), m.group(2)
@@ -608,11 +597,7 @@ def find_references_in_line(
             cell_idx = line[:c_start].count("|") - 1
             if cell_idx != last_cell_idx:
                 last_cell_idx = cell_idx
-                line_last_doc = (
-                    table_cell_docs[cell_idx]
-                    if cell_idx >= 0 and cell_idx < len(table_cell_docs)
-                    else None
-                )
+                line_last_doc = table_cell_docs[cell_idx] if cell_idx >= 0 and cell_idx < len(table_cell_docs) else None
 
         clause_default_doc = line_last_doc or current_doc
 
@@ -630,9 +615,7 @@ def find_references_in_line(
             if d_alias.lower() in GENERIC_DOC_WORDS:
                 has_ext = clause[dm.end() : dm.end() + 3].lower() == ".md"
                 has_ver = d_ver is not None
-                is_formal = any(
-                    d_alias.startswith(p) for p in ["Tech_Spec_", "PRD_", "Runbook_"]
-                )
+                is_formal = any(d_alias.startswith(p) for p in ["Tech_Spec_", "PRD_", "Runbook_"])
                 has_sec = bool(re.search(r"^\s*(?:§|sections?\s+)", clause[dm.end() :]))
                 is_backticked = (
                     dm.start() > 0
@@ -660,11 +643,7 @@ def find_references_in_line(
             for d_idx, (dm_start, dm_end, d_alias, d_ver) in enumerate(doc_matches):
                 # Scope of this doc runs until next doc match or end of clause
                 scope_start = dm_start
-                next_doc_pos = (
-                    doc_matches[d_idx + 1][0]
-                    if d_idx + 1 < len(doc_matches)
-                    else len(clause)
-                )
+                next_doc_pos = doc_matches[d_idx + 1][0] if d_idx + 1 < len(doc_matches) else len(clause)
                 scope_end = next_doc_pos
 
                 # If this doc was cited inside parentheses, do not let its scope leak out of ')'
@@ -907,9 +886,7 @@ def check_all_references(repo_root: Path) -> list[XRefFinding]:
                     src_dir = (repo_root / rel_src).parent
                     resolved = (src_dir / raw_doc).resolve()
                     try:
-                        target_path = resolved.relative_to(
-                            repo_root.resolve()
-                        ).as_posix()
+                        target_path = resolved.relative_to(repo_root.resolve()).as_posix()
                     except ValueError:
                         target_path = raw_doc
                 else:
@@ -995,8 +972,7 @@ def check_all_references(repo_root: Path) -> list[XRefFinding]:
                                 canonical_version=norm_canon,
                                 status=mismatch_status,
                                 detail=(
-                                    f"Cited v{norm_cited}, but "
-                                    f"{os.path.basename(target_path)} status is v{norm_canon}"
+                                    f"Cited v{norm_cited}, but {os.path.basename(target_path)} status is v{norm_canon}"
                                 ),
                             )
                         )
@@ -1061,9 +1037,7 @@ def check_all_references(repo_root: Path) -> list[XRefFinding]:
                 if missing_secs:
                     # Check if all missing sections actually exist in the citing document itself
                     known_self = index.sections_by_doc.get(rel_src, set())
-                    if rel_src != target_path and all(
-                        s in known_self or s.upper() in known_self for s in missing_secs
-                    ):
+                    if rel_src != target_path and all(s in known_self or s.upper() in known_self for s in missing_secs):
                         findings.append(
                             XRefFinding(
                                 source_file=rel_src,
@@ -1132,9 +1106,7 @@ def print_report(
     if has_baseline and new_findings:
         print("======================================================================")
         print(f"### New findings (not in baseline) ({len(new_findings)})")
-        print(
-            "======================================================================\n"
-        )
+        print("======================================================================\n")
         for f in new_findings:
             print(f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.detail}")
         print()
@@ -1161,9 +1133,7 @@ def print_report(
     print("----------------------------------------------------------------------\n")
 
     if resolved_keys:
-        print(
-            f"### Resolved baseline entries ({len(resolved_keys)} resolved; run --update-baseline)\n"
-        )
+        print(f"### Resolved baseline entries ({len(resolved_keys)} resolved; run --update-baseline)\n")
         for k in resolved_keys:
             sec_info = f" §{k[3]}" if k[3] else ""
             ver_info = f" (v{k[4]})" if k[4] else ""
@@ -1197,32 +1167,22 @@ def print_report(
         print()
 
     if stale:
-        print(
-            f"### Version Stale ({len(stale)} references citing outdated versions — findings)"
-        )
+        print(f"### Version Stale ({len(stale)} references citing outdated versions — findings)")
         for f in stale:
             print(f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.detail}")
         print()
 
     if historical:
-        print(
-            f"### Version Historical ({len(historical)} references in governance/change log — not findings)"
-        )
+        print(f"### Version Historical ({len(historical)} references in governance/change log — not findings)")
         if verbose:
             for f in historical:
-                print(
-                    f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.detail}"
-                )
+                print(f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.detail}")
         else:
-            print(
-                f"  (use --verbose to list all {len(historical)} historical citations)"
-            )
+            print(f"  (use --verbose to list all {len(historical)} historical citations)")
         print()
 
     if forward:
-        print(
-            f"### Version Forward ({len(forward)} references citing future versions — not findings)"
-        )
+        print(f"### Version Forward ({len(forward)} references citing future versions — not findings)")
         for f in forward:
             print(f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.detail}")
         print()
@@ -1234,9 +1194,7 @@ def print_report(
         print()
 
     if dangling_sections:
-        print(
-            f"### Dangling Sections ({len(dangling_sections)} missing section headings)"
-        )
+        print(f"### Dangling Sections ({len(dangling_sections)} missing section headings)")
         for f in dangling_sections:
             print(f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.detail}")
         print()
@@ -1244,9 +1202,7 @@ def print_report(
     if verbose and valid:
         print(f"### Valid References Sample (first 10 of {len(valid)})")
         for f in valid[:10]:
-            print(
-                f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.target_doc}"
-            )
+            print(f"  [{f.source_file}:{f.line_number}] '{f.raw_text}' -> {f.target_doc}")
         print()
 
 
@@ -1278,9 +1234,7 @@ def run_selftest() -> bool:
         )
 
         # Create FTS with headings
-        (
-            tmpdir / "docs" / "specs" / "Tech_Spec_Financial_Transaction_Safety.md"
-        ).write_text(
+        (tmpdir / "docs" / "specs" / "Tech_Spec_Financial_Transaction_Safety.md").write_text(
             "# Financial Transaction Safety\n"
             "> **Status:** v1.2 — frozen\n\n"
             "## 2. Architecture\n\n"
@@ -1302,10 +1256,7 @@ def run_selftest() -> bool:
 
         # Create Module Registry
         (tmpdir / "docs" / "specs" / "Tech_Spec_Module_Registry.md").write_text(
-            "# Module Registry\n"
-            "> **Status:** v1.1 — review\n\n"
-            "## 7. Isolation\n\n"
-            "### 7.3 RBAC\n\n",
+            "# Module Registry\n> **Status:** v1.1 — review\n\n## 7. Isolation\n\n### 7.3 RBAC\n\n",
             encoding="utf-8",
         )
 
@@ -1338,20 +1289,13 @@ def run_selftest() -> bool:
 
         # Create Master Context
         (tmpdir / "docs" / "strategy" / "Master_Context.md").write_text(
-            "# Master Context\n"
-            "> **Status:** v2.1 — canonical\n\n"
-            "## 3. Architecture\n\n"
-            "### 3.3 Stack\n\n",
+            "# Master Context\n> **Status:** v2.1 — canonical\n\n## 3. Architecture\n\n### 3.3 Stack\n\n",
             encoding="utf-8",
         )
 
         # Create Supervisor FSM
-        (
-            tmpdir / "docs" / "specs" / "Tech_Spec_Supervisor_State_Machine.md"
-        ).write_text(
-            "# Supervisor State Machine\n"
-            "> **Status:** v2.1 — canonical\n\n"
-            "## 4. States\n\n",
+        (tmpdir / "docs" / "specs" / "Tech_Spec_Supervisor_State_Machine.md").write_text(
+            "# Supervisor State Machine\n> **Status:** v2.1 — canonical\n\n## 4. States\n\n",
             encoding="utf-8",
         )
 
@@ -1363,9 +1307,7 @@ def run_selftest() -> bool:
 
         # Create a document marked as HISTORICAL (should be skipped during scan)
         (tmpdir / "docs" / "strategy" / "historical_archive.md").write_text(
-            "# Old Archive\n"
-            "> **Status:** HISTORICAL — not maintained\n\n"
-            "Reference FTS §888.8 which does not exist.\n",
+            "# Old Archive\n> **Status:** HISTORICAL — not maintained\n\nReference FTS §888.8 which does not exist.\n",
             encoding="utf-8",
         )
 
@@ -1405,22 +1347,16 @@ def run_selftest() -> bool:
         result = check_all_references(tmpdir)
 
         # Assert historical archive doc was skipped
-        hist_findings = [
-            f for f in result if f.source_file.endswith("historical_archive.md")
-        ]
+        hist_findings = [f for f in result if f.source_file.endswith("historical_archive.md")]
         errors: list[str] = []
         if hist_findings:
-            errors.append(
-                f"Expected 0 findings from HISTORICAL document, got {len(hist_findings)}"
-            )
+            errors.append(f"Expected 0 findings from HISTORICAL document, got {len(hist_findings)}")
 
         # Filter to only probe file findings
         probe = [f for f in result if f.source_file.endswith("probe_test.md")]
 
         dangling_secs = [f for f in probe if f.status == "DANGLING_SECTION"]
-        valid_secs = [
-            f for f in probe if f.status == "VALID" and f.target_section is not None
-        ]
+        valid_secs = [f for f in probe if f.status == "VALID" and f.target_section is not None]
         stale_v = [f for f in probe if f.status == "VERSION_STALE"]
         historical_v = [f for f in probe if f.status == "VERSION_HISTORICAL"]
         forward_v = [f for f in probe if f.status == "VERSION_FORWARD"]
@@ -1443,8 +1379,7 @@ def run_selftest() -> bool:
         # At least 1 stale version mismatch
         if len(stale_v) < 1:
             errors.append(
-                f"Expected >=1 VERSION_STALE, got {len(stale_v)}: "
-                f"{[(f.raw_text, f.detail) for f in stale_v]}"
+                f"Expected >=1 VERSION_STALE, got {len(stale_v)}: {[(f.raw_text, f.detail) for f in stale_v]}"
             )
 
         # At least 2 historical version mismatches (one in header block, one in table)
@@ -1457,16 +1392,12 @@ def run_selftest() -> bool:
         # At least 1 forward version mismatch
         if len(forward_v) < 1:
             errors.append(
-                f"Expected >=1 VERSION_FORWARD, got {len(forward_v)}: "
-                f"{[(f.raw_text, f.detail) for f in forward_v]}"
+                f"Expected >=1 VERSION_FORWARD, got {len(forward_v)}: {[(f.raw_text, f.detail) for f in forward_v]}"
             )
 
         # At least 1 unknown doc
         if len(unknown) < 1:
-            errors.append(
-                f"Expected >=1 UNKNOWN_DOC, got {len(unknown)}: "
-                f"{[(f.raw_text, f.detail) for f in unknown]}"
-            )
+            errors.append(f"Expected >=1 UNKNOWN_DOC, got {len(unknown)}: {[(f.raw_text, f.detail) for f in unknown]}")
 
         # Chained ref: DM v1.3 §3.4, §3.7–§3.9 should all validate
         chained_valid = [
@@ -1479,9 +1410,7 @@ def run_selftest() -> bool:
             and any(s in f.target_section for s in ["3.4", "3.7", "3.9"])
         ]
         if len(chained_valid) < 1:
-            errors.append(
-                f"Expected chained DM §3.4, §3.7–§3.9 to validate, got {len(chained_valid)}"
-            )
+            errors.append(f"Expected chained DM §3.4, §3.7–§3.9 to validate, got {len(chained_valid)}")
 
         # --- Baseline ratchet tests ---
         baseline_file = tmpdir / "tools" / "xref_baseline.json"
@@ -1493,20 +1422,14 @@ def run_selftest() -> bool:
 
         base_keys = load_baseline(baseline_file)
         if len(base_keys) != count:
-            errors.append(
-                f"Loaded baseline count {len(base_keys)} != written count {count}"
-            )
+            errors.append(f"Loaded baseline count {len(base_keys)} != written count {count}")
 
         # Case 1: Findings present in baseline pass --strict (0 new findings)
         new_f, res_k = evaluate_against_baseline(result, base_keys)
         if len(new_f) != 0:
-            errors.append(
-                f"Baseline Case 1 failed: expected 0 new findings, got {len(new_f)}"
-            )
+            errors.append(f"Baseline Case 1 failed: expected 0 new findings, got {len(new_f)}")
         if len(res_k) != 0:
-            errors.append(
-                f"Baseline Case 1 failed: expected 0 resolved keys, got {len(res_k)}"
-            )
+            errors.append(f"Baseline Case 1 failed: expected 0 resolved keys, got {len(res_k)}")
 
         # Case 2: Introduce a NEW failing finding; assert it fails --strict
         probe_path.write_text(
@@ -1516,26 +1439,18 @@ def run_selftest() -> bool:
         res_with_new = check_all_references(tmpdir)
         new_f2, _res_k2 = evaluate_against_baseline(res_with_new, base_keys)
         if len(new_f2) < 1:
-            errors.append(
-                "Baseline Case 2 failed: expected >=1 new finding for unbaselined issue"
-            )
+            errors.append("Baseline Case 2 failed: expected >=1 new finding for unbaselined issue")
 
         # Case 3: Resolve an existing failing finding; assert it is reported as resolved and passes
         # Remove the unknown doc line from initial content
-        resolved_probe_content = probe_content_initial.replace(
-            "See Tech_Spec_Nonexistent §3.\n", ""
-        )
+        resolved_probe_content = probe_content_initial.replace("See Tech_Spec_Nonexistent §3.\n", "")
         probe_path.write_text(resolved_probe_content, encoding="utf-8")
         res_with_resolved = check_all_references(tmpdir)
         new_f3, res_k3 = evaluate_against_baseline(res_with_resolved, base_keys)
         if len(new_f3) != 0:
-            errors.append(
-                f"Baseline Case 3 failed: expected 0 new findings, got {len(new_f3)}"
-            )
+            errors.append(f"Baseline Case 3 failed: expected 0 new findings, got {len(new_f3)}")
         if len(res_k3) < 1:
-            errors.append(
-                "Baseline Case 3 failed: expected >=1 resolved entry when finding removed"
-            )
+            errors.append("Baseline Case 3 failed: expected >=1 resolved entry when finding removed")
 
         if errors:
             print("Selftest FAILED:")
@@ -1560,9 +1475,7 @@ def run_selftest() -> bool:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command line arguments."""
-    parser = argparse.ArgumentParser(
-        description="Scan FamilyLifeOS documentation for cross-reference integrity."
-    )
+    parser = argparse.ArgumentParser(description="Scan FamilyLifeOS documentation for cross-reference integrity.")
     parser.add_argument(
         "--root",
         default=".",
@@ -1622,17 +1535,11 @@ def main(argv: list[str] | None = None) -> int:
 
     findings = check_all_references(root_path)
 
-    baseline_path = (
-        Path(args.baseline)
-        if args.baseline
-        else (root_path / "tools" / "xref_baseline.json")
-    )
+    baseline_path = Path(args.baseline) if args.baseline else (root_path / "tools" / "xref_baseline.json")
 
     if args.update_baseline:
         count = write_baseline(baseline_path, findings)
-        print(
-            f"Updated baseline with {count} entries written to {baseline_path.as_posix()}"
-        )
+        print(f"Updated baseline with {count} entries written to {baseline_path.as_posix()}")
         return 0
 
     has_baseline = baseline_path.exists()

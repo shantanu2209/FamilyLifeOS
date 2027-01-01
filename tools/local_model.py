@@ -15,8 +15,8 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-OLLAMA_BASE_URL = 'http://localhost:11434'
-DEFAULT_MODEL = 'qwen3.5:9b'
+OLLAMA_BASE_URL = "http://localhost:11434"
+DEFAULT_MODEL = "qwen3.5:9b"
 
 
 def get_available_models(base_url: str = OLLAMA_BASE_URL) -> list[str]:
@@ -31,16 +31,16 @@ def get_available_models(base_url: str = OLLAMA_BASE_URL) -> list[str]:
     Raises:
         RuntimeError: If Ollama is unreachable.
     """
-    url = f'{base_url}/api/tags'
+    url = f"{base_url}/api/tags"
     try:
-        req = urllib.request.Request(url, headers={'Accept': 'application/json'})
+        req = urllib.request.Request(url, headers={"Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode('utf-8'))
-            models = [m.get('name', '') for m in data.get('models', []) if m.get('name')]
+            data = json.loads(resp.read().decode("utf-8"))
+            models = [m.get("name", "") for m in data.get("models", []) if m.get("name")]
             return models
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as err:
         raise RuntimeError(
-            f'Ollama is not running on {base_url}. Please ensure Ollama is started.\nDetail: {err}'
+            f"Ollama is not running on {base_url}. Please ensure Ollama is started.\nDetail: {err}"
         ) from err
 
 
@@ -56,13 +56,13 @@ def verify_model_available(available_models: list[str], target_model: str) -> No
     """
     # Exact match or tag prefix match (e.g. qwen3.5:9b vs qwen3.5:9b:latest)
     for name in available_models:
-        if name == target_model or name.startswith(f'{target_model}:') or target_model.startswith(f'{name}:'):
+        if name == target_model or name.startswith(f"{target_model}:") or target_model.startswith(f"{name}:"):
             return
 
-    models_list = ', '.join(available_models) if available_models else 'none'
+    models_list = ", ".join(available_models) if available_models else "none"
     raise ValueError(
         f"Model '{target_model}' not found in Ollama.\n"
-        f'Available models: {models_list}\n'
+        f"Available models: {models_list}\n"
         f"Please run 'ollama pull {target_model}'."
     )
 
@@ -91,34 +91,32 @@ def generate_response(
     Raises:
         RuntimeError: If generation request fails or returns an empty response.
     """
-    url = f'{base_url}/api/generate'
+    url = f"{base_url}/api/generate"
     payload = {
-        'model': model,
-        'prompt': prompt,
-        'stream': False,
-        'think': think,
-        'options': {
-            'num_ctx': num_ctx,
+        "model": model,
+        "prompt": prompt,
+        "stream": False,
+        "think": think,
+        "options": {
+            "num_ctx": num_ctx,
         },
     }
-    body = json.dumps(payload).encode('utf-8')
+    body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=body,
-        headers={'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
     )
 
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode('utf-8'))
-            response_text = data.get('response', '')
+            data = json.loads(resp.read().decode("utf-8"))
+            response_text = data.get("response", "")
             if not response_text.strip():
-                raise RuntimeError('Model returned an empty response.')
+                raise RuntimeError("Model returned an empty response.")
             return response_text, data
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as err:
-        raise RuntimeError(
-            f'Failed to generate response from Ollama on {base_url}: {err}'
-        ) from err
+        raise RuntimeError(f"Failed to generate response from Ollama on {base_url}: {err}") from err
 
 
 def run_selftest(
@@ -136,17 +134,17 @@ def run_selftest(
     Returns:
         0 on success, non-zero on failure.
     """
-    print(f'Running Ollama self-test for model: {model} at {base_url}...')
+    print(f"Running Ollama self-test for model: {model} at {base_url}...")
     try:
         models = get_available_models(base_url)
         print(f"Ollama reachable. Installed models: {', '.join(models) if models else 'none'}")
         verify_model_available(models, model)
         print(f"Model '{model}' verified.")
     except (RuntimeError, ValueError) as err:
-        sys.stderr.write(f'Selftest FAILED during pre-check: {err}\n')
+        sys.stderr.write(f"Selftest FAILED during pre-check: {err}\n")
         return 1
 
-    test_prompt = 'Respond with the single word OK and nothing else.'
+    test_prompt = "Respond with the single word OK and nothing else."
     print(f"Sending test prompt: '{test_prompt}' (think=False, num_ctx=4096)")
     t0 = time.perf_counter()
     try:
@@ -159,19 +157,16 @@ def run_selftest(
             timeout=timeout,
         )
         elapsed = time.perf_counter() - t0
-        eval_count = meta.get('eval_count', 0)
-        eval_dur = meta.get('eval_duration', 0)
+        eval_count = meta.get("eval_count", 0)
+        eval_dur = meta.get("eval_duration", 0)
         speed = (eval_count / (eval_dur / 1e9)) if eval_dur > 0 else 0.0
         clean_reply = reply.strip()
         print(f"Received reply: '{clean_reply}'")
-        print(
-            f'Run facts: elapsed={elapsed:.2f}s, eval_tokens={eval_count}, '
-            f'speed={speed:.1f} tokens/s'
-        )
-        print('Selftest PASSED successfully.')
+        print(f"Run facts: elapsed={elapsed:.2f}s, eval_tokens={eval_count}, speed={speed:.1f} tokens/s")
+        print("Selftest PASSED successfully.")
         return 0
     except RuntimeError as err:
-        sys.stderr.write(f'Selftest FAILED during generation: {err}\n')
+        sys.stderr.write(f"Selftest FAILED during generation: {err}\n")
         return 1
 
 
@@ -185,16 +180,16 @@ def build_full_prompt(prompt_file: str, input_files: list[str]) -> str:
     Returns:
         Combined prompt string.
     """
-    with open(prompt_file, 'r', encoding='utf-8') as f:
+    with open(prompt_file, "r", encoding="utf-8") as f:
         prompt_text = f.read()
 
     parts = [prompt_text]
     for inp in input_files:
-        with open(inp, 'r', encoding='utf-8') as f:
+        with open(inp, "r", encoding="utf-8") as f:
             content = f.read()
-        parts.append(f'\n\n--- Input: {inp} ---\n{content}')
+        parts.append(f"\n\n--- Input: {inp} ---\n{content}")
 
-    return ''.join(parts)
+    return "".join(parts)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -206,52 +201,50 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     Returns:
         Parsed arguments namespace.
     """
-    parser = argparse.ArgumentParser(
-        description='Delegate a bounded subtask to a local Ollama model.'
-    )
+    parser = argparse.ArgumentParser(description="Delegate a bounded subtask to a local Ollama model.")
     parser.add_argument(
-        '--model',
+        "--model",
         default=DEFAULT_MODEL,
-        help=f'Ollama model name (default: {DEFAULT_MODEL})',
+        help=f"Ollama model name (default: {DEFAULT_MODEL})",
     )
     parser.add_argument(
-        '--prompt-file',
-        help='Path to file containing instructions/prompt',
+        "--prompt-file",
+        help="Path to file containing instructions/prompt",
     )
     parser.add_argument(
-        '--input',
-        nargs='+',
-        action='extend',
-        dest='inputs',
+        "--input",
+        nargs="+",
+        action="extend",
+        dest="inputs",
         default=[],
-        help='Zero or more input files to append to the prompt',
+        help="Zero or more input files to append to the prompt",
     )
     parser.add_argument(
-        '--out',
-        help='Path to output file to write generated text to',
+        "--out",
+        help="Path to output file to write generated text to",
     )
     parser.add_argument(
-        '--num-ctx',
+        "--num-ctx",
         type=int,
         default=16384,
-        help='Ollama context window size in tokens (default: 16384)',
+        help="Ollama context window size in tokens (default: 16384)",
     )
     parser.add_argument(
-        '--think',
-        action='store_true',
+        "--think",
+        action="store_true",
         default=False,
-        help='Enable thinking/reasoning mode (default: False)',
+        help="Enable thinking/reasoning mode (default: False)",
     )
     parser.add_argument(
-        '--timeout',
+        "--timeout",
         type=int,
         default=300,
-        help='Request timeout in seconds (default: 300)',
+        help="Request timeout in seconds (default: 300)",
     )
     parser.add_argument(
-        '--selftest',
-        action='store_true',
-        help='Run connection and generation self-test against local Ollama',
+        "--selftest",
+        action="store_true",
+        help="Run connection and generation self-test against local Ollama",
     )
     return parser.parse_args(argv)
 
@@ -276,8 +269,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.prompt_file or not args.out:
         sys.stderr.write(
-            'Error: --prompt-file and --out are required when not running --selftest.\n'
-            'Usage: python tools/local_model.py --prompt-file <path> --out <path> [--input <file> ...] [--model <name>]\n'
+            "Error: --prompt-file and --out are required when not running --selftest.\n"
+            "Usage: python tools/local_model.py --prompt-file <path> --out <path> [--input <file> ...] [--model <name>]\n"
         )
         return 1
 
@@ -294,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
         models = get_available_models(OLLAMA_BASE_URL)
         verify_model_available(models, args.model)
     except (RuntimeError, ValueError) as err:
-        sys.stderr.write(f'{err}\n')
+        sys.stderr.write(f"{err}\n")
         return 1
 
     full_prompt = build_full_prompt(args.prompt_file, args.inputs)
@@ -310,28 +303,28 @@ def main(argv: list[str] | None = None) -> int:
             timeout=args.timeout,
         )
     except RuntimeError as err:
-        sys.stderr.write(f'{err}\n')
+        sys.stderr.write(f"{err}\n")
         return 1
 
     elapsed = time.perf_counter() - t0
-    eval_count = meta.get('eval_count', 0)
-    eval_dur = meta.get('eval_duration', 0)
+    eval_count = meta.get("eval_count", 0)
+    eval_dur = meta.get("eval_duration", 0)
     speed = (eval_count / (eval_dur / 1e9)) if eval_dur > 0 else 0.0
 
     out_dir = os.path.dirname(args.out)
     if out_dir and not os.path.exists(out_dir):
         os.makedirs(out_dir, exist_ok=True)
 
-    with open(args.out, 'w', encoding='utf-8') as f:
+    with open(args.out, "w", encoding="utf-8") as f:
         f.write(result)
 
     print(
-        f'Output written to {args.out} ({len(result)} chars) '
-        f'[model={args.model}, num_ctx={args.num_ctx}, think={args.think}, '
-        f'elapsed={elapsed:.2f}s, eval_tokens={eval_count}, speed={speed:.1f} tokens/s]'
+        f"Output written to {args.out} ({len(result)} chars) "
+        f"[model={args.model}, num_ctx={args.num_ctx}, think={args.think}, "
+        f"elapsed={elapsed:.2f}s, eval_tokens={eval_count}, speed={speed:.1f} tokens/s]"
     )
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

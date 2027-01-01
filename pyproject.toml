@@ -44,7 +44,6 @@ force-exclude = true  # pre-commit passes file names, which would otherwise skip
 extend-exclude = ["*.md"]  # specs hold Python blocks; ruff must never rewrite a frozen document
 
 [tool.ruff.format]
-exclude = ["tools/**"]  # written before this file; reformatting them is its own change
 
 [tool.ruff.lint]
 extend-select = ["I", "UP", "B", "S", "DTZ"]
