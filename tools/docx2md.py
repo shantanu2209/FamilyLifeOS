@@ -126,6 +126,12 @@ def guess_lang(text: str) -> str:
         t,
     ):
         return "sql"
+    # Lua uses `redis.call` in Redis scripts; Python clients use `redis.<method>`
+    # on a client object, so check Lua-specific syntax before the Python rule.
+    if re.search(r"\bredis\.call\b", t) or re.search(
+        r"^\s*(local |if .* then)", t, re.MULTILINE
+    ):
+        return "lua"
     if re.search(
         r"^\s*(def |import |from \w+ import|class \w+|async def )",
         t,
@@ -134,8 +140,6 @@ def guess_lang(text: str) -> str:
         return "python"
     if re.search(r"^\s*[\{\[]", t) and re.search(r'"\w+"\s*:', t):
         return "json"
-    if re.search(r"^\s*(local |if .* then|redis\.call)", t, re.MULTILINE):
-        return "lua"
     if re.search(r"^\s*\w[\w_]*:\s*(\S|$)", t, re.MULTILINE) and not re.search(r"[;{}]", t):
         return "yaml"
     return "text"
