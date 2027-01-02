@@ -1,0 +1,325 @@
+# Invariant applicability map for tools/check_invariant_tests.py.
+# Source of truth: docs/specs/Test_Automation_Strategy.md section 3,
+# AGENTS.md section 4 (invariants 1-37), and docs/Execution_Plan.md.
+#
+# Review changes to this file like a test deletion (TAS section 12).
+# Most tests listed as required from M2/M3 do not exist yet; empty `tests = []`
+# entries intentionally fail the gate until their work packages land and add
+# the real pytest node IDs. Only test IDs explicitly named in TAS section 3
+# are pre-populated below.
+
+current_milestone = "M2"
+
+# --- Family graph and access (AGENTS.md section 4, items 1-7) ---
+
+[invariant.1]
+required_from = "M2"
+work_packages = ["WP-25", "WP-27", "WP-37"]
+note = "family_id partition key and family-scoped queries on the Finance slice (WP-25/WP-27); expanded in WP-37."
+tests = []
+
+[invariant.2]
+required_from = "M2"
+work_packages = ["WP-25", "WP-27"]
+note = "Deny-by-default RBAC enforced at every endpoint and before dispatch; generated role x intent matrix (WP-25)."
+tests = []
+
+[invariant.3]
+required_from = "M3"
+work_packages = ["WP-37"]
+note = "Per-family role cardinality and proxy limits inside SELECT ... FOR UPDATE (planned in tests/integration/test_family_admin.py)."
+tests = []
+
+[invariant.4]
+required_from = "M3"
+work_packages = ["WP-37"]
+note = "Last admin can never be removed or demoted (planned in tests/integration/test_family_admin.py)."
+tests = []
+
+[invariant.5]
+required_from = "M3"
+work_packages = ["WP-37"]
+note = "Bidirectional relationship edges written in one transaction (planned in tests/integration/test_family_admin.py)."
+tests = []
+
+[invariant.6]
+required_from = "M2"
+work_packages = ["WP-30", "WP-33"]
+note = "is_public_surface never shows finance, health, vault documents, or member PII. TAS section 3 example function name: test_invariant_6_public_surface_never_shows_vault_metadata."
+tests = []
+
+[invariant.7]
+required_from = "M2"
+work_packages = ["WP-27", "WP-37"]
+note = "Soft delete filter (deleted_at IS NULL) on Finance slice queries in M2; broader family admin coverage in WP-37."
+tests = []
+
+# --- Consent and privacy (AGENTS.md section 4, items 8-14) ---
+
+[invariant.8]
+required_from = "M2"
+work_packages = ["WP-27"]
+note = "No data collected, accessed, or processed without an active consent_records row for a registered purpose_code."
+tests = []
+
+[invariant.9]
+required_from = "M2"
+work_packages = ["WP-27", "WP-33"]
+note = "Application DB never stores raw credentials, tokens, Aadhaar numbers, UPI IDs, or account numbers."
+tests = []
+
+[invariant.10]
+required_from = "M2"
+work_packages = ["WP-27"]
+note = "CONSENT_REVERIFY runs live from DB immediately before external execution and fails safe when DPI is unreachable."
+tests = []
+
+[invariant.11]
+required_from = "M2"
+work_packages = ["WP-27", "WP-30"]
+note = "Consent granted only by a human via biometric or PIN; Supervisor can never grant consent."
+tests = []
+
+[invariant.12]
+required_from = "M3"
+work_packages = ["WP-35"]
+note = "Parental consent for users.is_child and proxy consent/reconfirm rules for managed profiles."
+tests = []
+
+[invariant.13]
+status = "not_yet_applicable"
+reason = "Account deletion has no work package yet (TAS section 3); listed here so it is never silently skipped."
+
+[invariant.14]
+status = "not_yet_applicable"
+work_packages = ["WP-42"]
+reason = "DPI webhook verification requires the signed-webhook sender (SIM OI-3, WP-42)."
+
+# --- Financial execution (AGENTS.md section 4, items 15-20) ---
+
+[invariant.15]
+required_from = "M2"
+work_packages = ["WP-24", "WP-25", "WP-27", "WP-30"]
+note = "Automation Level 3 forbidden in V1; BBPS payments require biometric approval; Healer never approves or creates payments."
+tests = []
+
+[invariant.16]
+required_from = "M2"
+work_packages = ["WP-22", "WP-24", "WP-27", "WP-28"]
+note = "One UUIDv4 idempotency key persisted in Phase 1 COMMIT before external call and reused on retries/Healer. TAS section 3 example function name: test_invariant_16_idempotency_key_persisted_before_external_call."
+tests = []
+
+[invariant.17]
+required_from = "M2"
+work_packages = ["WP-21", "WP-24", "WP-27", "WP-28"]
+note = "Two-phase commit; resource_lock released by UPDATE only after Phase 2 COMMIT; single closing transaction."
+tests = [
+  { id = "tests/integration/test_two_phase_commit.py::test_invariant_17_lock_released_only_after_phase2_commit", report = "integration" },
+]
+
+[invariant.18]
+required_from = "M2"
+work_packages = ["WP-27"]
+note = "Five pre-execution gates in order: RBAC -> resource lock -> forced AA balance fetch -> biometric -> CONSENT_REVERIFY."
+tests = []
+
+[invariant.19]
+required_from = "M2"
+work_packages = ["WP-24", "WP-28"]
+note = "Zombie recovery, Healer Redis lock, AUDIT_LOG_WRITE priority, caps/breaker, send_permit and visibility bound rules."
+tests = []
+
+[invariant.20]
+required_from = "M2"
+work_packages = ["WP-27"]
+note = "Financial errors use FIN_001-FIN_015 taxonomy; raw codes are never shown to users."
+tests = []
+
+# --- Audit log (AGENTS.md section 4, items 21-24) ---
+
+[invariant.21]
+required_from = "M2"
+work_packages = ["WP-23"]
+note = "audit_log is append-only; application DB user has no UPDATE or DELETE privileges on it."
+tests = []
+
+[invariant.22]
+required_from = "M2"
+work_packages = ["WP-23"]
+note = "Audit hash-chain canonicalisation and fn_lock_audit_tail -> hash -> fn_append_audit protocol."
+tests = []
+
+[invariant.23]
+required_from = "M2"
+work_packages = ["WP-23"]
+note = "Standardised action codes, typed details payload models without PII/free text, SYSTEM_ACTOR_UUID."
+tests = []
+
+[invariant.24]
+required_from = "M2"
+work_packages = ["WP-23", "WP-24"]
+note = "Writers competing with Healer lock family chain head via fn_lock_audit_tail before computing previous_hash, after business row locks."
+tests = []
+
+# --- DPI resilience (AGENTS.md section 4, items 25-29) ---
+# TAS section 3: M2 requires AA and BBPS; M3 adds ABHA (25-28).
+# ONDC and Bhashini are parked in portfolio mode (WP-12).
+
+[invariant.25]
+required_from = "M2"
+work_packages = ["WP-26", "WP-35"]
+note = "DPI rate limits (AA 3/h, BBPS 50/day, ABHA 10/day). ONDC and Bhashini are parked in portfolio mode."
+
+[invariant.25.providers.aa]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.25.providers.bbps]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.25.providers.abha]
+required_from = "M3"
+work_packages = ["WP-35"]
+tests = []
+
+[invariant.26]
+required_from = "M2"
+work_packages = ["WP-26", "WP-35"]
+note = "Atomic Lua budget check-and-increment, IST TTL alignment, and {env}: Redis key prefix."
+
+[invariant.26.providers.aa]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.26.providers.bbps]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.26.providers.abha]
+required_from = "M3"
+work_packages = ["WP-35"]
+tests = []
+
+[invariant.27]
+required_from = "M2"
+work_packages = ["WP-26", "WP-35"]
+note = "If Redis is unavailable, budget checks fail open except BBPS which fails closed."
+
+[invariant.27.providers.aa]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.27.providers.bbps]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.27.providers.abha]
+required_from = "M3"
+work_packages = ["WP-35"]
+tests = []
+
+[invariant.28]
+required_from = "M2"
+work_packages = ["WP-26", "WP-35"]
+note = "Per-DPI circuit breakers, HTTP 429 excluded from failure counts, jittered backoff. Bhashini is parked in portfolio mode."
+
+[invariant.28.providers.aa]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.28.providers.bbps]
+required_from = "M2"
+work_packages = ["WP-26"]
+tests = []
+
+[invariant.28.providers.abha]
+required_from = "M3"
+work_packages = ["WP-35"]
+tests = []
+
+[invariant.29]
+required_from = "M2"
+work_packages = ["WP-26", "WP-27", "WP-35"]
+note = "Graceful degradation script when a DPI is down: M2 for finance, M3 for health."
+
+[invariant.29.scopes.finance]
+required_from = "M2"
+work_packages = ["WP-26", "WP-27"]
+tests = []
+
+[invariant.29.scopes.health]
+required_from = "M3"
+work_packages = ["WP-35"]
+tests = []
+
+# --- Module architecture (AGENTS.md section 4, items 30-35) ---
+
+[invariant.30]
+required_from = "M2"
+work_packages = ["WP-20", "WP-25"]
+note = "Modular monolith with JSON-serialisable ModuleRequest/ModuleResponse envelope."
+tests = []
+
+[invariant.31]
+required_from = "M2"
+work_packages = ["WP-05", "WP-25"]
+note = "Deny-by-default call graph (no Core->Core, no Service->anything)."
+tests = []
+
+[invariant.32]
+required_from = "M2"
+work_packages = ["WP-19", "WP-23", "WP-25"]
+note = "Per-module PostgreSQL schema and role, whitelisted kernel views, SECURITY DEFINER audit writes."
+tests = []
+
+[invariant.33]
+required_from = "M2"
+work_packages = ["WP-25"]
+note = "Manifest validation fails closed; duplicate intent codes abort; hash drift blocks mutating modules."
+tests = []
+
+[invariant.34]
+required_from = "M2"
+work_packages = ["WP-25", "WP-27"]
+note = "Unrecognised or malformed errors become MOD_INTERNAL (terminal); mutating intents are never blind-retried."
+tests = []
+
+[invariant.35]
+required_from = "M2"
+work_packages = ["WP-25", "WP-27"]
+note = "requires_consent_providers allows only aa, abha, digilocker, ondc; authorisation by exact purpose and subject."
+tests = []
+
+# --- Design constraints (AGENTS.md section 4, items 36-37) ---
+
+[invariant.36]
+status = "review_criterion"
+note = "Solo-founder feasibility design constraint (not an automated test)."
+
+[invariant.37]
+status = "review_criterion"
+note = "Conflict priority order design constraint (not an automated test)."
+
+# --- Crash scenarios (FTS section 4.5, TAS section 3) ---
+
+[crash]
+required_from = "M2"
+work_packages = ["WP-28"]
+note = "Every crash case listed individually by node ID; none may be missing."
+tests = [
+  { id = "tests/crash_scenarios/test_scenario_a.py::test_crash_before_phase1", report = "crash" },
+  { id = "tests/crash_scenarios/test_scenario_b.py::test_crash_after_phase1_before_module", report = "crash" },
+  { id = "tests/crash_scenarios/test_scenario_b.py::test_crash_after_tx_a_before_provider", report = "crash" },
+  { id = "tests/crash_scenarios/test_scenario_c.py::test_crash_after_provider_before_tx_b", report = "crash" },
+  { id = "tests/crash_scenarios/test_scenario_c.py::test_crash_after_tx_b_before_phase2", report = "crash" },
+  { id = "tests/crash_scenarios/test_scenario_d.py::test_phase2_commit_fails", report = "crash" },
+  { id = "tests/crash_scenarios/test_scenario_lock.py::test_crash_after_phase2_before_release", report = "crash" },
+]
