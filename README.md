@@ -20,6 +20,14 @@ uv run python -m familylifeos.devtools demo
 
 The demo starts a throwaway PostgreSQL 15, builds the database from the SQL printed in the [Data Model](docs/specs/Data_Model_Schema.md), shows a made-up family and who may see what, then edits a logged payment to show the audit check catching it. `uv run pytest` runs the tests.
 
+### Tested on
+
+| System | uv | Container runtime | Date | Result |
+|---|---|---|---|---|
+| macOS 27.2.1 (Apple Silicon, arm64) | 0.5.9 | Docker Desktop 4.103.0 (Engine 29.10.2) | 2027-01-02 | Demo successful; 55 tests passed |
+
+On macOS, start Docker Desktop and wait until the Docker Engine is running before executing the demo or tests. Verify connectivity with `docker info`. The first run may take longer while the PostgreSQL 15 image is downloaded.
+
 ## Take part
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says what helps today and how to send a change. You don't need to read the specs first, and you don't need to write code.
