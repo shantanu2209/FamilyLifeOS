@@ -55,8 +55,18 @@ extend-select = ["I", "UP", "B", "S", "DTZ"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
+xfail_strict = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: tests requiring PostgreSQL, Redis, or WireMock containers",
+    "crash: subprocess crash-and-recovery tests",
+    "contract: DPI simulator contract tests",
+    "e2e: Playwright end-to-end tests",
+    "safety: tests protecting safety invariants (gate on first result)",
+    "sim_serial: tests needing exclusive ownership of a simulator",
+    "quarantine: quarantined flaky test (requires issue reference; forbidden on invariant/crash tests)",
+]
 
 # Module Registry section 7.1, layer 1. tests/unit/test_import_contracts.py proves each contract
 # breaks on a violation, so an empty modules/ folder does not make them pass by accident.
